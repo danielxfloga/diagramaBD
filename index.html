@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Diagrama de Base de Datos Giro</title>
+  <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon"><i class="fa-solid fa-database"></i></div>
+        <div>
+          <h1>Diagrama de Base de Datos</h1>
+          <p id="schemaSubtitle">Cargando esquema...</p>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button class="btn ghost" id="btnExport"><i class="fa-solid fa-image"></i> Exportar PNG</button>
+        <button class="btn primary" id="btnFit"><i class="fa-solid fa-up-right-and-down-left-from-center"></i> Ajustar</button>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <aside class="sidebar left-panel">
+        <section class="cards">
+          <article class="metric-card">
+            <span><i class="fa-solid fa-table"></i></span>
+            <div><strong id="totalTables">0</strong><small>Tablas</small></div>
+          </article>
+          <article class="metric-card">
+            <span><i class="fa-solid fa-link"></i></span>
+            <div><strong id="totalRelations">0</strong><small>Relaciones</small></div>
+          </article>
+          <article class="metric-card">
+            <span><i class="fa-solid fa-columns-3"></i></span>
+            <div><strong id="totalColumns">0</strong><small>Columnas</small></div>
+          </article>
+        </section>
+
+        <section class="panel-block">
+          <label class="field-label" for="searchInput">Buscar tabla o columna</label>
+          <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input id="searchInput" type="search" placeholder="Ej. EmpPrin, CLAVE, Nomina...">
+          </div>
+        </section>
+
+        <section class="panel-block two-cols">
+          <div>
+            <label class="field-label" for="filterSelect">Filtro</label>
+            <select id="filterSelect">
+              <option value="all">Todas</option>
+              <option value="related">Con relaciones</option>
+              <option value="isolated">Sin relaciones</option>
+              <option value="hubs">Tablas centrales</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="layoutSelect">Vista</label>
+            <select id="layoutSelect">
+              <option value="dagre">Jerárquica</option>
+              <option value="cose">Orgánica</option>
+              <option value="concentric">Concéntrica</option>
+              <option value="grid">Cuadrícula</option>
+            </select>
+          </div>
+        </section>
+
+        <section class="panel-block">
+          <div class="section-title">
+            <i class="fa-solid fa-list-ul"></i>
+            <span>Tablas</span>
+            <small id="resultCount">0</small>
+          </div>
+          <div class="table-list" id="tableList"></div>
+        </section>
+      </aside>
+
+      <section class="canvas-panel">
+        <div class="canvas-toolbar">
+          <div class="status-pill" id="statusPill"><i class="fa-solid fa-circle-nodes"></i> Diagrama completo</div>
+          <div class="toolbar-group">
+            <button class="icon-btn" id="btnNeighborhood" title="Mostrar relaciones directas"><i class="fa-solid fa-project-diagram"></i></button>
+            <button class="icon-btn" id="btnShowAll" title="Mostrar todo"><i class="fa-solid fa-expand"></i></button>
+            <button class="icon-btn" id="btnZoomIn" title="Acercar"><i class="fa-solid fa-plus"></i></button>
+            <button class="icon-btn" id="btnZoomOut" title="Alejar"><i class="fa-solid fa-minus"></i></button>
+          </div>
+        </div>
+        <div id="cy"></div>
+        <div class="legend">
+          <span><b class="dot table-dot"></b> Tabla</span>
+          <span><b class="dot hub-dot"></b> Central</span>
+          <span><b class="line-dot"></b> FK</span>
+          <span><b class="badge-mini pk">PK</b> Llave primaria</span>
+          <span><b class="badge-mini fk">FK</b> Llave foránea</span>
+        </div>
+      </section>
+
+      <aside class="sidebar right-panel">
+        <section class="detail-card" id="emptyDetail">
+          <div class="empty-state">
+            <i class="fa-solid fa-diagram-project"></i>
+            <h2>Selecciona una tabla</h2>
+            <p>Al elegir una tabla verás sus columnas, relaciones directas y una consulta SQL generada automáticamente.</p>
+          </div>
+        </section>
+
+        <section class="detail-card hidden" id="detailPanel">
+          <div class="detail-header">
+            <div>
+              <small id="detailSchema">schema</small>
+              <h2 id="detailTable">Tabla</h2>
+            </div>
+            <button class="icon-btn" id="btnCenterSelected" title="Centrar tabla"><i class="fa-solid fa-crosshairs"></i></button>
+          </div>
+
+          <div class="relation-summary">
+            <div><strong id="detailColumnsCount">0</strong><span>Columnas</span></div>
+            <div><strong id="detailPkCount">0</strong><span>PK</span></div>
+            <div><strong id="detailFkCount">0</strong><span>FK</span></div>
+            <div><strong id="detailRefCount">0</strong><span>Referencias</span></div>
+          </div>
+
+          <div class="tabs">
+            <button class="tab active" data-tab="columns"><i class="fa-solid fa-table-columns"></i> Columnas</button>
+            <button class="tab" data-tab="relations"><i class="fa-solid fa-link"></i> Relaciones</button>
+            <button class="tab" data-tab="sql"><i class="fa-solid fa-code"></i> SQL</button>
+          </div>
+
+          <div class="tab-panel" id="tabColumns">
+            <div class="columns-list" id="columnsList"></div>
+          </div>
+
+          <div class="tab-panel hidden" id="tabRelations">
+            <div class="relations-list" id="relationsList"></div>
+          </div>
+
+          <div class="tab-panel hidden" id="tabSql">
+            <div class="sql-actions">
+              <button class="btn small" id="btnCopySql"><i class="fa-regular fa-copy"></i> Copiar SQL</button>
+            </div>
+            <pre class="sql-box"><code id="sqlOutput"></code></pre>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="vendor/cytoscape/cytoscape.min.js"></script>
+  <script src="vendor/dagre/dagre.min.js"></script>
+  <script src="vendor/cytoscape-dagre/cytoscape-dagre.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
